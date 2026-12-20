@@ -2,10 +2,10 @@
 
 запуск сия чуда:
 ```bash
-sudo docker up -d --build
+sudo docker compose up -d --build
 ```
 
-если докера нету и вы не на винде:
+если докера нету, ставить его не охота, а сидите вы не на винде:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
