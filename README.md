@@ -13,7 +13,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-а потом бота где-нибудь в отдельной сессиии терминала:
+а потом бота где-нибудь в отдельной сессии терминала:
 ```bash
 python bot.py
 ```
