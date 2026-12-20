@@ -179,31 +179,11 @@ async def backfill_last_week():
 
 async def collector_worker():
     while True:
-        with get_db() as conn:
-            metric = conn.execute("""
-                SELECT m.id, m.name, s.url, t.min_val, t.max_val
-                FROM metrics m
-                JOIN sources s ON m.source_id = s.id
-                LEFT JOIN thresholds t ON t.metric_id = m.id
-                LIMIT 1
-            """).fetchone()
-
-        if metric:
-            val = await fetch_with_retries(metric["url"])
-            if val is not None:
-                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                with get_db() as conn:
-                    conn.execute(
-                        "INSERT INTO measurements (metric_id, value, recorded_at) VALUES (?, ?, ?)",
-                        (metric["id"], val, now)
-                    )
-                # Проверка порогов
-                if (metric["min_val"] is not None and val < metric["min_val"]) or \
-                   (metric["max_val"] is not None and val > metric["max_val"]):
-                    await send_telegram_alert(
-                        f"!Выход за порог! Метрика {metric['name']} = {val} (допустимо: {metric['min_val']}..{metric['max_val']})"
-                    )
-        await asyncio.sleep(3600)  # Сбор раз в час
+        await asyncio.sleep(3600)  # Обновление раз в час
+        try:
+            await backfill_last_week()
+        except Exception as e:
+            logging.error(f"Ошибка обновления исторических данных: {e}")
 
 
 @asynccontextmanager
