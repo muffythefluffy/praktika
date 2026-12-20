@@ -63,7 +63,6 @@ async def remember_chat(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 #     save_chat_id(str(update.message.chat_id))
 #     await update.message.reply_text("Ок")
 #     await asyncio.sleep(15)
-
 #     row = get_latest_measurement()
 #     if row:
 #         value = float(row["value"])
@@ -86,7 +85,6 @@ async def remember_chat(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 #             f"Причина: тест (порог: ниже {TEMP_MIN:.0f}°C или выше {TEMP_MAX:.0f}°C)\n"
 #             "Время: нет данных"
 #         )
-
 #     await context.bot.send_message(chat_id=update.message.chat_id, text=text)
 
 

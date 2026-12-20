@@ -21,3 +21,7 @@ python bot.py
 поднимается на 8000 порту
 
 не благодорите
+
+скриншотики:
+![alt text](image.png)
+![alt text](image-1.png)
