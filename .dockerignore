@@ -1,0 +1,12 @@
+.venv
+__pycache__
+.env
+.env.*
+monitoring.db
+errors.log
+data
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+README.md

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сервис мониторинга и анализа данных с дашбордом (Погода)</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Сервис мониторинга и анализа данных с дашбордом (Погода)</h1>
+    <p class="meta" style="margin-top:-.6rem; margin-bottom:1.25rem;">
+      Источник: Open-Meteo
+    </p>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Среднее</div>
+        <div class="stat-value"><span id="stat-avg">—</span><span class="unit">°C</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Минимум</div>
+        <div class="stat-value"><span id="stat-min">—</span><span class="unit">°C</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Максимум</div>
+        <div class="stat-value"><span id="stat-max">—</span><span class="unit">°C</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Тренд</div>
+        <div class="stat-value" id="stat-trend-wrap"><span id="stat-trend">—</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      Температура за последние 7 дней
+      <div class="chart-wrap">
+        <canvas id="metricsChart"></canvas>
+      </div>
+    </div>
+
+    <p class="footnote">
+      Данные обновляются автоматически каждые 5 секунд.
+    </p>
+  </main>
+
+  <script>
+    const rootStyles = getComputedStyle(document.documentElement);
+    const cssVar = (name) => rootStyles.getPropertyValue(name).trim();
+
+    const chart = new Chart(document.getElementById('metricsChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Температура (°C)',
+          data: [],
+          borderColor: cssVar('--blue') || '#7aa2f7',
+          backgroundColor: 'transparent',
+          pointBackgroundColor: cssVar('--blue') || '#7aa2f7',
+          pointBorderColor: cssVar('--blue') || '#7aa2f7',
+          pointRadius: 0,
+          pointHoverRadius: 3,
+          borderWidth: 2,
+          tension: 0.25,
+          fill: false
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: {
+              color: cssVar('--muted') || '#a9b1d6',
+              boxWidth: 18,
+              boxHeight: 2,
+              font: { family: cssVar('--font') || 'monospace', size: 12 }
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1f2335',
+            borderColor: '#3b4261',
+            borderWidth: 1,
+            titleColor: '#c0caf5',
+            bodyColor: '#a9b1d6',
+            padding: 8,
+            displayColors: false
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: cssVar('--dim') || '#565f89', maxTicksLimit: 8, maxRotation: 0 },
+            grid: { color: 'rgba(59, 66, 97, 0.55)' },
+            border: { color: cssVar('--line2') || '#3b4261' }
+          },
+          y: {
+            ticks: { color: cssVar('--dim') || '#565f89' },
+            grid: { color: 'rgba(59, 66, 97, 0.55)' },
+            border: { color: cssVar('--line2') || '#3b4261' }
+          }
+        }
+      }
+    });
+
+    function setTrend(trend) {
+      const el = document.getElementById('stat-trend');
+      const wrap = document.getElementById('stat-trend-wrap');
+      el.textContent = trend || '—';
+      wrap.className = 'stat-value';
+      if (!trend || trend === 'нет данных') return;
+      const t = trend.toLowerCase();
+      if (t.indexOf('рост') !== -1) wrap.classList.add('trend-up');
+      else if (t.indexOf('пад') !== -1) wrap.classList.add('trend-down');
+      else wrap.classList.add('trend-flat');
+    }
+
+    function fmtNum(v) {
+      if (v === null || v === undefined || v === '') return '—';
+      const n = Number(v);
+      return Number.isFinite(n) ? n.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') : String(v);
+    }
+
+    function formatLabel(ts) {
+      const raw = String(ts || '');
+      const parts = raw.split(' ');
+      if (parts.length < 2) return raw;
+      const date = parts[0].slice(5);
+      const time = parts[1].slice(0, 5);
+      return date + ' ' + time;
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch('/api/measurements');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+
+        document.getElementById('stat-avg').textContent = fmtNum(json.stats.avg);
+        document.getElementById('stat-min').textContent = fmtNum(json.stats.min);
+        document.getElementById('stat-max').textContent = fmtNum(json.stats.max);
+        setTrend(json.stats.trend);
+
+        const rows = Array.isArray(json.data) ? json.data : [];
+        chart.data.labels = rows.map(d => formatLabel(d.recorded_at));
+        chart.data.datasets[0].data = rows.map(d => d.value);
+        chart.update();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+</body>
+</html>
