@@ -7,10 +7,20 @@
 cp .env.example .env
 sudo docker compose up -d --build
 ```
+<<<<<<< HEAD
 Не забываем получить токен для ТГ-бота у [@BotFather](t.me/BotFather) и записать в .env
+=======
+Не забываем получить токен для ТГ-бота у [@BotFather](t.me/BotFather)
+>>>>>>> 66108c2 (обновлено)
 
 Сервис поднимается на 8000 порту
 
 Скриншотики
 ![](image.png)
 ![](image-1.png)
+<<<<<<< HEAD
+=======
+![](image-3.png)
+![](image-2.png)
+![](image-4.png)
+>>>>>>> 66108c2 (обновлено)
