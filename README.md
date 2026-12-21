@@ -8,9 +8,10 @@ Telegram-бот для входа на сайт, настройки города
 cp .env.example .env
 sudo docker compose up -d --build
 ```
+Не забываем получить токен для ТГ-бота у @BotFather[t.me/BotFather]
 
 Сервис поднимается на 8000 порту
 
 Скриншотики
-![Дашборд](image.png)
-![Дашборд — выбранный период](image-1.png)
+![](image.png)
+![](image-1.png)
