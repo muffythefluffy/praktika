@@ -8,7 +8,7 @@ Telegram-бот для входа на сайт, настройки города
 cp .env.example .env
 sudo docker compose up -d --build
 ```
-Не забываем получить токен для ТГ-бота у [@BotFather](t.me/BotFather)
+Не забываем получить токен для ТГ-бота у [@BotFather](t.me/BotFather) и записать в .env
 
 Сервис поднимается на 8000 порту
 
