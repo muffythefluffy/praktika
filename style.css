@@ -56,7 +56,6 @@ h1 {
   line-height: 1.25;
   color: var(--cyan);
 }
-h1::before { content: "> "; color: var(--blue); }
 
 h2 {
   display: flex;
