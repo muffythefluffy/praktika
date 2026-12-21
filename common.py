@@ -5,7 +5,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
-DEFAULT_CHECK_INTERVAL = 60
+DEFAULT_CHECK_INTERVAL = 3600
 MIN_CHECK_INTERVAL = 1
 MAX_CHECK_INTERVAL = 86400
 
@@ -57,7 +57,7 @@ def init_bot_db_schema() -> None:
                 timezone TEXT,
                 min_limit REAL,
                 max_limit REAL,
-                check_interval INTEGER NOT NULL DEFAULT 60,
+                check_interval INTEGER NOT NULL DEFAULT 3600,
                 last_temp REAL,
                 last_checked TEXT,
                 alerted INTEGER NOT NULL DEFAULT 0,

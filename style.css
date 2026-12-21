@@ -238,7 +238,7 @@ label {
 
 .dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 90px;
+  grid-template-columns: minmax(0, 1fr) 120px;
   gap: 1rem;
   align-items: stretch;
   margin-bottom: 1rem;
