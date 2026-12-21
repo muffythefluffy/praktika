@@ -165,16 +165,19 @@ def limits_reason(temp: float, min_limit: Optional[float], max_limit: Optional[f
 async def apply_weather_check(bot, user: dict, temp: float) -> None:
     reason = limits_reason(temp, user.get("min_limit"), user.get("max_limit"))
     out = bool(reason)
-    should_alert = out and not bool(user.get("alerted"))
-    save_weather_check(user["user_id"], temp, utc_now_str(), out)
-    if should_alert:
+
+    if out:
         try:
             await bot.send_message(
                 chat_id=user["chat_id"],
-                text=f"⚠️ {user['city']}: {temp:.1f}°C — {reason}",
+                text=f"⚠️ {user.get('city') or 'Город'}: {temp:.1f}°C — {reason}",
             )
         except Exception:
-            logger.exception("Не удалось отправить уведомление пользователю %s", user["user_id"])
+            logger.exception(
+                "Не удалось отправить уведомление пользователю %s", user["user_id"]
+            )
+
+    save_weather_check(user["user_id"], temp, utc_now_str(), out)
 
 
 def parse_utc_timestamp(value: Optional[str]) -> Optional[datetime]:
@@ -188,6 +191,7 @@ def parse_utc_timestamp(value: Optional[str]) -> Optional[datetime]:
 
 async def watch_users(app) -> None:
     last_attempts: dict[int, float] = {}
+    last_seen_state: dict[int, str] = {}
     while True:
         try:
             users = get_monitored_users()
@@ -201,20 +205,33 @@ async def watch_users(app) -> None:
                 interval = max(
                     1, int(user.get("check_interval") or DEFAULT_CHECK_INTERVAL)
                 )
+
+                current_checked = user.get("last_checked")
+                state_marker = f"{user.get('updated_at')}|{current_checked}"
+                if user_id in last_seen_state and last_seen_state[user_id] != state_marker:
+                    # Настройки были изменены через веб (last_checked сброшен в NULL),
+                    # поэтому сбрасываем локальный таймер для немедленной проверки.
+                    if not current_checked:
+                        last_attempts.pop(user_id, None)
+                last_seen_state[user_id] = state_marker
+
                 last_attempt = last_attempts.get(user_id)
                 if last_attempt is not None and mono - last_attempt < interval:
                     continue
-                last_checked = parse_utc_timestamp(user.get("last_checked"))
-                if (
-                    last_checked is not None
-                    and (now_utc - last_checked).total_seconds() < interval
-                ):
-                    continue
+
+                last_checked = parse_utc_timestamp(current_checked)
+                if last_checked is not None:
+                    elapsed = (now_utc - last_checked).total_seconds()
+                    if 0 <= elapsed < interval:
+                        continue
                 due_users.append(user)
 
-            for user_id in list(last_attempts):
-                if user_id not in active_ids:
-                    del last_attempts[user_id]
+            for stale_id in list(last_attempts):
+                if stale_id not in active_ids:
+                    del last_attempts[stale_id]
+            for stale_id in list(last_seen_state):
+                if stale_id not in active_ids:
+                    del last_seen_state[stale_id]
 
             if due_users:
                 cache: dict[tuple, Optional[float]] = {}
