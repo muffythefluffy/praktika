@@ -1,18 +1,13 @@
 # Сервис мониторинга и анализа данных с дашбордом (Погода в Тюмени)
 
-запуск сия чуда:
+Запуск:
 ```bash
 sudo docker compose up -d --build
 ```
 
-если докера нету, ставить его не охота, а сидите вы не на винде:
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
+Поднимается на 8000 порту
 
+<<<<<<< HEAD
 а потом бота где-нибудь в отдельной сессии терминала:
 ```bash
 python bot.py
@@ -23,5 +18,8 @@ python bot.py
 не благодарите
 
 скриншотики:
+=======
+Скриншотики:
+>>>>>>> f00d61a (и снова правки)
 ![alt text](image.png)
 ![alt text](image-1.png)
