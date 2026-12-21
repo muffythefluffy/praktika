@@ -2,6 +2,8 @@
 __pycache__
 .env
 .env.*
+!.env.example
 monitoring.db
+bot.db
 errors.log
 data

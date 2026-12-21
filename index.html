@@ -13,71 +13,75 @@
       <div class="dashboard-main">
         <div class="dashboard-top">
           <div class="profile-widget" id="profile-widget">
-        <button type="button" id="profile-cube" class="profile-cube"
-                aria-haspopup="dialog" aria-expanded="false" aria-label="Профиль Telegram">
-          <svg id="cube-tg-icon" class="profile-cube-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-          </svg>
-          <img id="cube-avatar" class="profile-avatar hidden" alt="Аватар Telegram">
-        </button>
+            <button type="button" id="profile-cube" class="profile-cube"
+                    aria-haspopup="dialog" aria-expanded="false" aria-label="Профиль Telegram">
+              <svg id="cube-tg-icon" class="profile-cube-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+              <img id="cube-avatar" class="profile-avatar hidden" alt="Аватар Telegram">
+            </button>
 
-        <div id="profile-panel" class="profile-panel hidden" role="dialog" aria-label="Профиль">
-          <div id="auth-guest" class="profile-guest">
-            <a href="#" id="login-link" class="profile-login-link">Войти через ТГ</a>
-            <div id="auth-status" class="auth-status"></div>
-          </div>
-
-          <div id="auth-user" class="profile-auth hidden">
-            <div class="profile-head">
-              <span id="auth-username" class="auth-username"></span>
-              <button type="button" id="logout-btn" class="profile-logout">Выйти</button>
-            </div>
-
-            <div class="profile-field">
-              <label for="default-city-input">Город по умолчанию</label>
-              <div class="city-combobox profile-combobox">
-                <input type="text" id="default-city-input" placeholder="Поиск города…"
-                       autocomplete="off" role="combobox" aria-expanded="false"
-                       aria-controls="default-city-dropdown" aria-label="Город по умолчанию">
-                <div class="city-dropdown" id="default-city-dropdown" role="listbox"></div>
+            <div id="profile-panel" class="profile-panel hidden" role="dialog" aria-label="Профиль">
+              <div id="auth-guest" class="profile-guest">
+                <a href="#" id="login-link" class="profile-login-link">Войти через ТГ</a>
+                <div id="auth-status" class="auth-status"></div>
               </div>
-            </div>
 
-            <form id="limits-form" class="profile-field">
-              <label for="limit-min">Лимиты температуры, °C</label>
-              <div class="profile-limits">
-                <input type="text" inputmode="decimal" id="limit-min" placeholder="мин" aria-label="Минимум">
-                <span>…</span>
-                <input type="text" inputmode="decimal" id="limit-max" placeholder="макс" aria-label="Максимум">
-                <button type="submit" class="profile-save">OK</button>
-              </div>
-            </form>
-            <div id="settings-status" class="settings-status"></div>
-          </div>
-        </div>
-      </div>
+              <div id="auth-user" class="profile-auth hidden">
+                <div class="profile-head">
+                  <span id="auth-username" class="auth-username"></span>
+                  <button type="button" id="logout-btn" class="profile-logout">Выйти</button>
+                </div>
 
-        <div class="panel filter-panel">
-          <div class="filter-grid">
-            <div class="field city-field">
-              <div class="city-combobox" id="city-combobox">
-                <input type="text" id="city-input" placeholder="Поиск города…"
-                       autocomplete="off" role="combobox" aria-expanded="false"
-                       aria-controls="city-dropdown" aria-label="Город">
-                <div class="city-dropdown" id="city-dropdown" role="listbox"></div>
-              </div>
-            </div>
-            <div class="field">
-              <div class="period-buttons" id="period-buttons">
-                <button type="button" class="period-btn" data-hours="24">день</button>
-                <button type="button" class="period-btn active" data-hours="168">неделя</button>
-                <button type="button" class="period-btn" data-hours="720">месяц</button>
-                <button type="button" class="period-btn" data-hours="4320">полгода</button>
-                <button type="button" class="period-btn" data-hours="8760">год</button>
+                <div class="profile-field">
+                  <label for="default-city-input">Город по умолчанию</label>
+                  <div class="city-combobox profile-combobox">
+                    <input type="text" id="default-city-input" placeholder="Поиск города…"
+                           autocomplete="off" role="combobox" aria-expanded="false"
+                           aria-controls="default-city-dropdown" aria-label="Город по умолчанию">
+                    <div class="city-dropdown" id="default-city-dropdown" role="listbox"></div>
+                  </div>
+                </div>
+
+                <form id="limits-form" class="profile-field">
+                  <label for="limit-min">Лимиты температуры, °C</label>
+                  <div class="profile-limits">
+                    <input type="text" inputmode="decimal" id="limit-min" placeholder="мин" aria-label="Минимум">
+                    <span>…</span>
+                    <input type="text" inputmode="decimal" id="limit-max" placeholder="макс" aria-label="Максимум">
+                  </div>
+                  <div class="profile-limits profile-check-row">
+                    <label for="check-interval">Проверка, с</label>
+                    <input type="text" inputmode="numeric" id="check-interval" placeholder="60" aria-label="Интервал проверки в секундах">
+                    <button type="submit" class="profile-save">OK</button>
+                  </div>
+                </form>
+                <div id="settings-status" class="settings-status"></div>
               </div>
             </div>
           </div>
-        </div>
+
+          <div class="panel filter-panel">
+            <div class="filter-grid">
+              <div class="field city-field">
+                <div class="city-combobox" id="city-combobox">
+                  <input type="text" id="city-input" placeholder="Поиск города…"
+                         autocomplete="off" role="combobox" aria-expanded="false"
+                         aria-controls="city-dropdown" aria-label="Город">
+                  <div class="city-dropdown" id="city-dropdown" role="listbox"></div>
+                </div>
+              </div>
+              <div class="field">
+                <div class="period-buttons" id="period-buttons">
+                  <button type="button" class="period-btn" data-hours="24">день</button>
+                  <button type="button" class="period-btn active" data-hours="168">неделя</button>
+                  <button type="button" class="period-btn" data-hours="720">месяц</button>
+                  <button type="button" class="period-btn" data-hours="4320">полгода</button>
+                  <button type="button" class="period-btn" data-hours="8760">год</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="panel">
@@ -215,6 +219,7 @@
     const limitsForm = document.getElementById('limits-form');
     const limitMin = document.getElementById('limit-min');
     const limitMax = document.getElementById('limit-max');
+    const checkIntervalInput = document.getElementById('check-interval');
     const settingsStatus = document.getElementById('settings-status');
     let activeSourceId = null;
     let activeSourceName = '';
@@ -483,10 +488,18 @@
       return Number.isFinite(n) ? n : NaN;
     }
 
+    function parseCheckInterval(value) {
+      const raw = String(value || '').trim();
+      if (!/^\d+$/.test(raw)) return NaN;
+      const n = Number(raw);
+      return n >= 1 && n <= 86400 ? n : NaN;
+    }
+
     async function saveLimits(event) {
       event.preventDefault();
       const low = parseLimitValue(limitMin.value);
       const high = parseLimitValue(limitMax.value);
+      const interval = parseCheckInterval(checkIntervalInput.value);
       if (!Number.isFinite(low) || !Number.isFinite(high)) {
         settingsStatus.textContent = 'Введите два числа';
         return;
@@ -495,17 +508,26 @@
         settingsStatus.textContent = 'Минимум должен быть меньше максимума';
         return;
       }
-      settingsStatus.textContent = 'Сохранение лимитов…';
+      if (!Number.isFinite(interval)) {
+        settingsStatus.textContent = 'Интервал проверки — целое число секунд';
+        return;
+      }
+      settingsStatus.textContent = 'Сохранение настроек…';
       try {
         const res = await fetch('/api/auth/limits', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ min_limit: low, max_limit: high })
+          body: JSON.stringify({
+            min_limit: low,
+            max_limit: high,
+            check_interval: interval
+          })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         limitMin.value = data.min_limit ?? low;
         limitMax.value = data.max_limit ?? high;
+        checkIntervalInput.value = data.check_interval ?? interval;
         settingsStatus.textContent = 'Изменения сохранены';
       } catch (err) {
         console.error(err);
@@ -553,6 +575,9 @@
       limitMax.value = data && data.max_limit !== null && data.max_limit !== undefined
         ? data.max_limit
         : '';
+      checkIntervalInput.value = data && data.check_interval !== null && data.check_interval !== undefined
+        ? data.check_interval
+        : 60;
       settingsStatus.textContent = '';
     }
 
@@ -607,7 +632,8 @@
             user: data.user,
             default_city: data.default_city,
             min_limit: data.min_limit,
-            max_limit: data.max_limit
+            max_limit: data.max_limit,
+            check_interval: data.check_interval
           });
           if (data.default_city && activeSourceId === null) {
             await chooseCity({ city: data.default_city });

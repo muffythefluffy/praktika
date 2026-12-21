@@ -5,6 +5,7 @@ __pycache__
 monitoring.db
 errors.log
 data
+image*.png
 .git
 .gitignore
 Dockerfile

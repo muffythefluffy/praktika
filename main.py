@@ -9,7 +9,6 @@ import sqlite3
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Optional
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -20,19 +19,17 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_NAME = os.getenv("DB_PATH", "").strip()
-if not DB_NAME:
-    root_db = BASE_DIR / "monitoring.db"
-    data_db = BASE_DIR / "data" / "monitoring.db"
-    if data_db.exists():
-        DB_NAME = str(data_db)
-    elif root_db.exists():
-        DB_NAME = str(root_db)
-    else:
-        (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
-        DB_NAME = str(data_db)
-Path(DB_NAME).parent.mkdir(parents=True, exist_ok=True)
+from common import (
+    BASE_DIR,
+    BOT_DB_PATH,
+    DEFAULT_CHECK_INTERVAL,
+    MAX_CHECK_INTERVAL,
+    MIN_CHECK_INTERVAL,
+    MONITORING_DB_PATH,
+    init_bot_db_schema,
+    open_db,
+    utc_now_str,
+)
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -43,68 +40,16 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
 TG_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TG_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
-BOT_DB_PATH = os.getenv("BOT_DB_PATH", "").strip() or str(BASE_DIR / "data" / "bot.db")
-TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "weathdashboard_bot").strip().lstrip("@")
-SESSION_SECRET = os.getenv("SESSION_SECRET", "").strip() or TG_BOT_TOKEN or "dev-session-secret"
+TELEGRAM_BOT_USERNAME = "weathdashboard_bot"
+SESSION_SECRET = TG_BOT_TOKEN or "dev-session-secret"
 SESSION_COOKIE = "weather_session"
 SESSION_MAX_AGE = 30 * 24 * 3600
 LOGIN_TOKEN_TTL = 300
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes")
 
 
 def get_db():
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
-def get_bot_db():
-    conn = sqlite3.connect(BOT_DB_PATH, timeout=5.0)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
-def utc_now_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-
-
-def init_bot_auth_db() -> None:
-    Path(BOT_DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    conn = get_bot_db()
-    try:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS bot_users (
-                user_id INTEGER PRIMARY KEY,
-                username TEXT NOT NULL DEFAULT '',
-                chat_id INTEGER NOT NULL,
-                city TEXT,
-                latitude REAL,
-                longitude REAL,
-                timezone TEXT,
-                min_limit REAL,
-                max_limit REAL,
-                last_temp REAL,
-                last_checked TEXT,
-                alerted INTEGER NOT NULL DEFAULT 0,
-                updated_at TEXT
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS web_login_tokens (
-                token TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL,
-                expires_at TEXT NOT NULL,
-                confirmed_at TEXT,
-                telegram_id INTEGER,
-                username TEXT,
-                first_name TEXT
-            )
-        """)
-        conn.commit()
-    finally:
-        conn.close()
+    return open_db(MONITORING_DB_PATH)
 
 
 def sign_session(user_id: int) -> str:
@@ -138,32 +83,34 @@ def set_session_cookie(response: Response, user_id: int) -> None:
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
-        secure=COOKIE_SECURE,
+        secure=False,
         path="/",
     )
 
 
 def get_bot_user_settings(telegram_id: int) -> dict:
-    result = {"default_city": None, "min_limit": None, "max_limit": None}
-    if not Path(BOT_DB_PATH).exists():
+    result = {
+        "default_city": None,
+        "min_limit": None,
+        "max_limit": None,
+        "check_interval": DEFAULT_CHECK_INTERVAL,
+    }
+    if not BOT_DB_PATH.exists():
         return result
-    conn = None
     try:
-        conn = get_bot_db()
-        row = conn.execute(
-            "SELECT city, latitude, longitude, timezone, min_limit, max_limit "
-            "FROM bot_users WHERE user_id = ?",
-            (telegram_id,),
-        ).fetchone()
+        with open_db(BOT_DB_PATH) as conn:
+            row = conn.execute(
+                "SELECT city, latitude, longitude, timezone, min_limit, max_limit, "
+                "check_interval FROM bot_users WHERE user_id = ?",
+                (telegram_id,),
+            ).fetchone()
     except sqlite3.Error:
         return result
-    finally:
-        if conn is not None:
-            conn.close()
     if not row:
         return result
     result["min_limit"] = row["min_limit"]
     result["max_limit"] = row["max_limit"]
+    result["check_interval"] = row["check_interval"] or DEFAULT_CHECK_INTERVAL
     if row["city"] and row["latitude"] is not None and row["longitude"] is not None:
         label = row["city"]
         result["default_city"] = {
@@ -178,7 +125,7 @@ def get_bot_user_settings(telegram_id: int) -> dict:
     return result
 
 
-BACKFILL_DAYS = int(os.getenv("BACKFILL_DAYS", "365"))
+BACKFILL_DAYS = 365
 FORECAST_PAST_DAYS = 92  # максимум, который отдаёт forecast API Open-Meteo
 
 
@@ -332,35 +279,6 @@ def get_last_update_utc() -> Optional[str]:
     return row["value"] if row else None
 
 
-
-
-
-async def send_telegram_alert(text: str):
-    print(f"[ALERT] {text}")
-    if not TG_BOT_TOKEN or not TG_CHAT_ID:
-        return
-    url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage"
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            await client.post(url, json={"chat_id": TG_CHAT_ID, "text": text})
-    except Exception as e:
-        logging.error(f"Ошибка отправки в Telegram: {e}")
-
-
-async def fetch_with_retries(url: str, retries: int = 3) -> Optional[float]:
-    for attempt in range(1, retries + 1):
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(url)
-                resp.raise_for_status()
-                data = resp.json()
-                return float(data["current"]["temperature_2m"])
-        except Exception as e:
-            logging.error(f"Попытка {attempt}/{retries} не удалась для {url}: {e}")
-            await asyncio.sleep(1)
-    return None
-
-
 def parse_hourly_rows(data, metric_id: int, now_str: str, existing: set) -> list:
     times = data.get("hourly", {}).get("time", [])
     temps = data.get("hourly", {}).get("temperature_2m", [])
@@ -489,7 +407,7 @@ async def collector_worker():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    init_bot_auth_db()
+    init_bot_db_schema()
     await backfill_history()
     task = asyncio.create_task(collector_worker())
     yield
@@ -514,6 +432,7 @@ class DefaultCityUpdate(BaseModel):
 class DefaultLimitsUpdate(BaseModel):
     min_limit: float
     max_limit: float
+    check_interval: Optional[int] = None
 
 
 def require_auth_user(request: Request) -> int:
@@ -532,8 +451,7 @@ def save_bot_user_city(
         ).fetchone()
     username = web_row["username"] if web_row else ""
     now = utc_now_str()
-    conn = get_bot_db()
-    try:
+    with open_db(BOT_DB_PATH) as conn:
         cur = conn.execute(
             """
             UPDATE bot_users
@@ -552,41 +470,49 @@ def save_bot_user_city(
                 """,
                 (user_id, username, user_id, label, latitude, longitude, timezone_name, now),
             )
-        conn.commit()
-    finally:
-        conn.close()
 
 
-def save_bot_user_limits(user_id: int, min_limit: float, max_limit: float) -> None:
+def save_bot_user_limits(
+    user_id: int,
+    min_limit: float,
+    max_limit: float,
+    check_interval: Optional[int] = None,
+) -> None:
     with get_db() as web_conn:
         web_row = web_conn.execute(
             "SELECT username FROM web_users WHERE telegram_id = ?", (user_id,)
         ).fetchone()
     username = web_row["username"] if web_row else ""
     now = utc_now_str()
-    conn = get_bot_db()
-    try:
+    with open_db(BOT_DB_PATH) as conn:
         cur = conn.execute(
             """
             UPDATE bot_users
             SET min_limit = ?, max_limit = ?,
+                check_interval = COALESCE(?, check_interval),
                 last_temp = NULL, last_checked = NULL, alerted = 0, updated_at = ?
             WHERE user_id = ?
             """,
-            (min_limit, max_limit, now, user_id),
+            (min_limit, max_limit, check_interval, now, user_id),
         )
         if cur.rowcount == 0:
             conn.execute(
                 """
                 INSERT INTO bot_users
-                    (user_id, username, chat_id, min_limit, max_limit, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                    (user_id, username, chat_id, min_limit, max_limit,
+                     check_interval, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (user_id, username, user_id, min_limit, max_limit, now),
+                (
+                    user_id,
+                    username,
+                    user_id,
+                    min_limit,
+                    max_limit,
+                    check_interval if check_interval is not None else DEFAULT_CHECK_INTERVAL,
+                    now,
+                ),
             )
-        conn.commit()
-    finally:
-        conn.close()
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -606,16 +532,12 @@ def auth_start():
     now = datetime.now(timezone.utc)
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     expires_str = (now + timedelta(seconds=LOGIN_TOKEN_TTL)).strftime("%Y-%m-%d %H:%M:%S")
-    conn = get_bot_db()
-    try:
+    with open_db(BOT_DB_PATH) as conn:
         conn.execute("DELETE FROM web_login_tokens WHERE expires_at < ?", (now_str,))
         conn.execute(
             "INSERT INTO web_login_tokens (token, created_at, expires_at) VALUES (?, ?, ?)",
             (token, now_str, expires_str),
         )
-        conn.commit()
-    finally:
-        conn.close()
     return {
         "token": token,
         "url": f"https://t.me/{TELEGRAM_BOT_USERNAME}?start=login_{token}",
@@ -626,8 +548,7 @@ def auth_start():
 @app.get("/api/auth/status")
 def auth_status(token: str, response: Response):
     now_str = utc_now_str()
-    conn = get_bot_db()
-    try:
+    with open_db(BOT_DB_PATH) as conn:
         row = conn.execute(
             "SELECT * FROM web_login_tokens WHERE token = ?", (token,)
         ).fetchone()
@@ -635,7 +556,6 @@ def auth_status(token: str, response: Response):
             return {"status": "invalid"}
         if row["expires_at"] < now_str:
             conn.execute("DELETE FROM web_login_tokens WHERE token = ?", (token,))
-            conn.commit()
             return {"status": "expired"}
         if not row["confirmed_at"]:
             return {"status": "pending"}
@@ -643,11 +563,8 @@ def auth_status(token: str, response: Response):
         username = row["username"] or ""
         first_name = row["first_name"] or ""
         conn.execute("DELETE FROM web_login_tokens WHERE token = ?", (token,))
-        conn.commit()
-    finally:
-        conn.close()
 
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    now_iso = utc_now_str()
     with get_db() as conn:
         conn.execute(
             """
@@ -732,7 +649,18 @@ def auth_limits(payload: DefaultLimitsUpdate, request: Request):
         raise HTTPException(
             status_code=400, detail="Минимум должен быть меньше максимума"
         )
-    save_bot_user_limits(user_id, low, high)
+    check_interval = payload.check_interval
+    if check_interval is not None and not (
+        MIN_CHECK_INTERVAL <= check_interval <= MAX_CHECK_INTERVAL
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Интервал проверки должен быть от {MIN_CHECK_INTERVAL} "
+                f"до {MAX_CHECK_INTERVAL} секунд"
+            ),
+        )
+    save_bot_user_limits(user_id, low, high, check_interval)
     profile = get_bot_user_settings(user_id)
     return {"status": "ok", **profile}
 
