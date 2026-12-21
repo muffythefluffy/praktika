@@ -9,6 +9,7 @@ services:
       - .env
     environment:
       DB_PATH: /app/data/monitoring.db
+      BOT_DB_PATH: /app/data/bot.db
     volumes:
       - ./data:/app/data
     restart: unless-stopped
@@ -20,9 +21,7 @@ services:
     env_file:
       - .env
     environment:
-      DB_PATH: /app/data/monitoring.db
+      BOT_DB_PATH: /app/data/bot.db
     volumes:
       - ./data:/app/data
     restart: unless-stopped
-    depends_on:
-      - web

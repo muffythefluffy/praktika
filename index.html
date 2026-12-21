@@ -3,46 +3,116 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Сервис мониторинга и анализа данных с дашбордом (Погода в Тюмени)</title>
+  <title>Сервис мониторинга и анализа данных с дашбордом (Погода в городах)</title>
   <link rel="stylesheet" href="/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <main>
-    <h1>Сервис мониторинга и анализа данных с дашбордом (Погода в Тюмени)</h1>
-    <p class="meta" style="margin-top:-.6rem; margin-bottom:1.25rem;">
-      Источник: Open-Meteo
-    </p>
+    <div class="dashboard">
+      <div class="dashboard-main">
+        <div class="dashboard-top">
+          <div class="profile-widget" id="profile-widget">
+        <button type="button" id="profile-cube" class="profile-cube"
+                aria-haspopup="dialog" aria-expanded="false" aria-label="Профиль Telegram">
+          <svg id="cube-tg-icon" class="profile-cube-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          <img id="cube-avatar" class="profile-avatar hidden" alt="Аватар Telegram">
+        </button>
 
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label">Среднее</div>
-        <div class="stat-value"><span id="stat-avg">—</span><span class="unit">°C</span></div>
+        <div id="profile-panel" class="profile-panel hidden" role="dialog" aria-label="Профиль">
+          <div id="auth-guest" class="profile-guest">
+            <a href="#" id="login-link" class="profile-login-link">Войти через ТГ</a>
+            <div id="auth-status" class="auth-status"></div>
+          </div>
+
+          <div id="auth-user" class="profile-auth hidden">
+            <div class="profile-head">
+              <span id="auth-username" class="auth-username"></span>
+              <button type="button" id="logout-btn" class="profile-logout">Выйти</button>
+            </div>
+
+            <div class="profile-field">
+              <label for="default-city-input">Город по умолчанию</label>
+              <div class="city-combobox profile-combobox">
+                <input type="text" id="default-city-input" placeholder="Поиск города…"
+                       autocomplete="off" role="combobox" aria-expanded="false"
+                       aria-controls="default-city-dropdown" aria-label="Город по умолчанию">
+                <div class="city-dropdown" id="default-city-dropdown" role="listbox"></div>
+              </div>
+            </div>
+
+            <form id="limits-form" class="profile-field">
+              <label for="limit-min">Лимиты температуры, °C</label>
+              <div class="profile-limits">
+                <input type="text" inputmode="decimal" id="limit-min" placeholder="мин" aria-label="Минимум">
+                <span>…</span>
+                <input type="text" inputmode="decimal" id="limit-max" placeholder="макс" aria-label="Максимум">
+                <button type="submit" class="profile-save">OK</button>
+              </div>
+            </form>
+            <div id="settings-status" class="settings-status"></div>
+          </div>
+        </div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Минимум</div>
-        <div class="stat-value"><span id="stat-min">—</span><span class="unit">°C</span></div>
+
+        <div class="panel filter-panel">
+          <div class="filter-grid">
+            <div class="field city-field">
+              <div class="city-combobox" id="city-combobox">
+                <input type="text" id="city-input" placeholder="Поиск города…"
+                       autocomplete="off" role="combobox" aria-expanded="false"
+                       aria-controls="city-dropdown" aria-label="Город">
+                <div class="city-dropdown" id="city-dropdown" role="listbox"></div>
+              </div>
+            </div>
+            <div class="field">
+              <div class="period-buttons" id="period-buttons">
+                <button type="button" class="period-btn" data-hours="24">день</button>
+                <button type="button" class="period-btn active" data-hours="168">неделя</button>
+                <button type="button" class="period-btn" data-hours="720">месяц</button>
+                <button type="button" class="period-btn" data-hours="4320">полгода</button>
+                <button type="button" class="period-btn" data-hours="8760">год</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head hidden" id="chart-head">
+            <h2 id="chart-title"></h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="metricsChart"></canvas>
+          </div>
+        </div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Максимум</div>
-        <div class="stat-value"><span id="stat-max">—</span><span class="unit">°C</span></div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Тренд</div>
-        <div class="stat-value" id="stat-trend-wrap"><span id="stat-trend">—</span></div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Среднее</div>
+          <div class="stat-value"><span id="stat-avg">—</span><span class="unit">°C</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Минимум</div>
+          <div class="stat-value"><span id="stat-min">—</span><span class="unit">°C</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Максимум</div>
+          <div class="stat-value"><span id="stat-max">—</span><span class="unit">°C</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Тренд</div>
+          <div class="stat-value" id="stat-trend-wrap"><span id="stat-trend">—</span></div>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
-      Температура за последние 7 дней
-      <div class="chart-wrap">
-        <canvas id="metricsChart"></canvas>
-      </div>
+    <div class="footnote">
+      <div id="last-updated">*данные обновляются раз в час</div>
     </div>
-
-    <p class="footnote">
-      Данные обновляются автоматически каждые 5 секунд.
-    </p>
   </main>
 
   <script>
@@ -73,14 +143,7 @@
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            labels: {
-              color: cssVar('--muted') || '#a9b1d6',
-              boxWidth: 18,
-              boxHeight: 2,
-              font: { family: cssVar('--font') || 'monospace', size: 12 }
-            }
-          },
+          legend: { display: false },
           tooltip: {
             backgroundColor: '#1f2335',
             borderColor: '#3b4261',
@@ -133,9 +196,520 @@
       return date + ' ' + time;
     }
 
-    async function loadData() {
+    const cityInput = document.getElementById('city-input');
+    const cityDropdown = document.getElementById('city-dropdown');
+    const periodButtons = document.getElementById('period-buttons');
+    const profileWidget = document.getElementById('profile-widget');
+    const profileCube = document.getElementById('profile-cube');
+    const profilePanel = document.getElementById('profile-panel');
+    const cubeTgIcon = document.getElementById('cube-tg-icon');
+    const cubeAvatar = document.getElementById('cube-avatar');
+    const loginLink = document.getElementById('login-link');
+    const logoutBtn = document.getElementById('logout-btn');
+    const authGuest = document.getElementById('auth-guest');
+    const authUser = document.getElementById('auth-user');
+    const authUsername = document.getElementById('auth-username');
+    const authStatus = document.getElementById('auth-status');
+    const defaultCityInput = document.getElementById('default-city-input');
+    const defaultCityDropdown = document.getElementById('default-city-dropdown');
+    const limitsForm = document.getElementById('limits-form');
+    const limitMin = document.getElementById('limit-min');
+    const limitMax = document.getElementById('limit-max');
+    const settingsStatus = document.getElementById('settings-status');
+    let activeSourceId = null;
+    let activeSourceName = '';
+    let periodHours = 168;
+    let cityOptions = [];
+    let activeOptionIndex = -1;
+    let searchTimer = null;
+    let searchSeq = 0;
+    let cityBusy = false;
+    let authPollToken = null;
+    let authPollTimer = null;
+    let isAuthenticated = false;
+    let profilePanelOpen = false;
+    let avatarRequestSeq = 0;
+    let savedDefaultCity = null;
+    let defaultCityOptions = [];
+    let defaultCityActiveIndex = -1;
+    let defaultCitySearchTimer = null;
+    let defaultCitySearchSeq = 0;
+
+    function toDateInput(date) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+    }
+
+    function toDateTimeInput(date) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return toDateInput(date) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+    }
+
+    function fmtDate(value) {
+      if (!value) return '';
+      const parts = value.split('-');
+      return parts.length === 3 ? parts[2] + '.' + parts[1] + '.' + parts[0] : value;
+    }
+
+    function getRange(hours) {
+      const to = new Date();
+      const from = new Date(to.getTime() - hours * 3600 * 1000);
+      return {
+        from: toDateTimeInput(from),
+        to: toDateTimeInput(to),
+        fromDate: toDateInput(from),
+        toDate: toDateInput(to)
+      };
+    }
+
+    function updateChartTitle(range) {
+      document.getElementById('chart-title').textContent =
+        fmtDate(range.fromDate) + ' – ' + fmtDate(range.toDate);
+      document.getElementById('chart-head').classList.remove('hidden');
+    }
+
+    function closeDropdown() {
+      searchSeq++;
+      cityDropdown.classList.remove('open');
+      cityDropdown.innerHTML = '';
+      cityInput.setAttribute('aria-expanded', 'false');
+      cityOptions = [];
+      activeOptionIndex = -1;
+    }
+
+    function setActiveOption(index) {
+      activeOptionIndex = index;
+      const nodes = cityDropdown.querySelectorAll('.city-option:not(.city-message)');
+      nodes.forEach((node, i) => node.classList.toggle('active', i === index));
+      const active = nodes[index];
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    function renderOptions(options, message) {
+      cityOptions = options;
+      activeOptionIndex = -1;
+      cityDropdown.innerHTML = '';
+      if (message) {
+        const div = document.createElement('div');
+        div.className = 'city-option city-message';
+        div.textContent = message;
+        cityDropdown.appendChild(div);
+      }
+      options.forEach((opt, index) => {
+        const div = document.createElement('div');
+        div.className = 'city-option';
+        div.setAttribute('role', 'option');
+        div.textContent = opt.label;
+        div.title = opt.label;
+        div.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+          chooseCity(opt);
+        });
+        div.addEventListener('mouseenter', () => setActiveOption(index));
+        cityDropdown.appendChild(div);
+      });
+      cityDropdown.classList.add('open');
+      cityInput.setAttribute('aria-expanded', 'true');
+    }
+
+    async function searchCities(query) {
+      const q = query.trim();
+      if (q.length < 2) {
+        closeDropdown();
+        return;
+      }
+      renderOptions([], 'Поиск…');
+      const seq = ++searchSeq;
       try {
-        const res = await fetch('/api/measurements');
+        const res = await fetch('/api/cities/search?q=' + encodeURIComponent(q));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const results = await res.json();
+        if (seq !== searchSeq || document.activeElement !== cityInput) return;
+        const options = results.map(r => ({ label: r.label, city: r }));
+        renderOptions(options, options.length ? '' : 'Ничего не найдено');
+      } catch (err) {
+        console.error(err);
+        if (seq === searchSeq && document.activeElement === cityInput) {
+          renderOptions([], 'Ошибка поиска');
+        }
+      }
+    }
+
+    async function chooseCity(opt) {
+      if (cityBusy) return;
+      const city = opt.city;
+      cityBusy = true;
+      const hadFocus = document.activeElement === cityInput;
+      cityInput.value = city.label || city.name;
+      if (hadFocus) {
+        renderOptions([], 'Загрузка данных города…');
+      } else {
+        cityInput.placeholder = 'Загрузка данных города…';
+      }
+      try {
+        const res = await fetch('/api/sources', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: city.name,
+            admin1: city.admin1 || '',
+            country: city.country || '',
+            latitude: city.latitude,
+            longitude: city.longitude,
+            timezone: city.timezone || 'UTC'
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const source = await res.json();
+        activeSourceId = source.id;
+        activeSourceName = source.label || source.name;
+        cityInput.value = activeSourceName;
+        cityInput.title = activeSourceName;
+        closeDropdown();
+        await loadData();
+      } catch (err) {
+        console.error(err);
+        cityInput.value = activeSourceName;
+        if (hadFocus) renderOptions([], 'Не удалось загрузить город');
+        else closeDropdown();
+      } finally {
+        cityInput.placeholder = 'Поиск города…';
+        cityBusy = false;
+      }
+    }
+
+    function closeDefaultCityDropdown() {
+      defaultCitySearchSeq++;
+      defaultCityOptions = [];
+      defaultCityActiveIndex = -1;
+      defaultCityDropdown.classList.remove('open');
+      defaultCityDropdown.innerHTML = '';
+      defaultCityInput.setAttribute('aria-expanded', 'false');
+    }
+
+    function setDefaultCityActive(index) {
+      defaultCityActiveIndex = index;
+      const nodes = defaultCityDropdown.querySelectorAll('.city-option:not(.city-message)');
+      nodes.forEach((node, i) => node.classList.toggle('active', i === index));
+      const active = nodes[index];
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    function renderDefaultCityOptions(options, message) {
+      defaultCityOptions = options;
+      defaultCityActiveIndex = -1;
+      defaultCityDropdown.innerHTML = '';
+      if (message) {
+        const div = document.createElement('div');
+        div.className = 'city-option city-message';
+        div.textContent = message;
+        defaultCityDropdown.appendChild(div);
+      }
+      options.forEach((opt, index) => {
+        const div = document.createElement('div');
+        div.className = 'city-option';
+        div.setAttribute('role', 'option');
+        div.textContent = opt.label;
+        div.title = opt.label;
+        div.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+          selectDefaultCity(opt.city);
+        });
+        div.addEventListener('mouseenter', () => setDefaultCityActive(index));
+        defaultCityDropdown.appendChild(div);
+      });
+      defaultCityDropdown.classList.add('open');
+      defaultCityInput.setAttribute('aria-expanded', 'true');
+    }
+
+    async function searchDefaultCities(query) {
+      const q = query.trim();
+      if (q.length < 2) {
+        closeDefaultCityDropdown();
+        return;
+      }
+      renderDefaultCityOptions([], 'Поиск…');
+      const seq = ++defaultCitySearchSeq;
+      try {
+        const res = await fetch('/api/cities/search?q=' + encodeURIComponent(q));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const results = await res.json();
+        if (seq !== defaultCitySearchSeq || document.activeElement !== defaultCityInput) return;
+        const options = results.map(r => ({ label: r.label, city: r }));
+        renderDefaultCityOptions(options, options.length ? '' : 'Ничего не найдено');
+      } catch (err) {
+        console.error(err);
+        if (seq === defaultCitySearchSeq && document.activeElement === defaultCityInput) {
+          renderDefaultCityOptions([], 'Ошибка поиска');
+        }
+      }
+    }
+
+    async function selectDefaultCity(city) {
+      const label = city.label || city.name || '';
+      defaultCityInput.value = label;
+      closeDefaultCityDropdown();
+      settingsStatus.textContent = 'Сохранение города…';
+      try {
+        const res = await fetch('/api/auth/default-city', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            label: label,
+            latitude: city.latitude,
+            longitude: city.longitude,
+            timezone: city.timezone || 'UTC'
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        savedDefaultCity = data.default_city || city;
+        defaultCityInput.value = savedDefaultCity.label || savedDefaultCity.name || '';
+        defaultCityInput.title = defaultCityInput.value;
+        settingsStatus.textContent = 'Город по умолчанию сохранён';
+      } catch (err) {
+        console.error(err);
+        defaultCityInput.value = savedDefaultCity
+          ? (savedDefaultCity.label || savedDefaultCity.name || '')
+          : '';
+        settingsStatus.textContent = 'Не удалось сохранить город';
+      }
+    }
+
+    function parseLimitValue(value) {
+      const raw = String(value || '').trim().replace(',', '.');
+      if (!raw) return NaN;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    async function saveLimits(event) {
+      event.preventDefault();
+      const low = parseLimitValue(limitMin.value);
+      const high = parseLimitValue(limitMax.value);
+      if (!Number.isFinite(low) || !Number.isFinite(high)) {
+        settingsStatus.textContent = 'Введите два числа';
+        return;
+      }
+      if (low >= high) {
+        settingsStatus.textContent = 'Минимум должен быть меньше максимума';
+        return;
+      }
+      settingsStatus.textContent = 'Сохранение лимитов…';
+      try {
+        const res = await fetch('/api/auth/limits', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ min_limit: low, max_limit: high })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        limitMin.value = data.min_limit ?? low;
+        limitMax.value = data.max_limit ?? high;
+        settingsStatus.textContent = 'Изменения сохранены';
+      } catch (err) {
+        console.error(err);
+        settingsStatus.textContent = 'Не удалось сохранить изменения';
+      }
+    }
+
+    function resetAvatar() {
+      avatarRequestSeq++;
+      cubeAvatar.classList.add('hidden');
+      cubeAvatar.removeAttribute('src');
+      cubeTgIcon.classList.remove('hidden');
+    }
+
+    function loadAvatar() {
+      const req = ++avatarRequestSeq;
+      cubeAvatar.classList.add('hidden');
+      cubeTgIcon.classList.remove('hidden');
+      cubeAvatar.onload = () => {
+        if (req !== avatarRequestSeq || !isAuthenticated) return;
+        cubeAvatar.classList.remove('hidden');
+        cubeTgIcon.classList.add('hidden');
+      };
+      cubeAvatar.onerror = () => {
+        if (req !== avatarRequestSeq) return;
+        cubeAvatar.classList.add('hidden');
+        cubeTgIcon.classList.remove('hidden');
+      };
+      cubeAvatar.src = '/api/auth/avatar?t=' + Date.now();
+    }
+
+    function applyProfileSettings(data) {
+      closeDefaultCityDropdown();
+      if (data && data.default_city) {
+        savedDefaultCity = data.default_city;
+        defaultCityInput.value = data.default_city.label || data.default_city.name || '';
+      } else {
+        savedDefaultCity = null;
+        defaultCityInput.value = '';
+      }
+      defaultCityInput.title = defaultCityInput.value;
+      limitMin.value = data && data.min_limit !== null && data.min_limit !== undefined
+        ? data.min_limit
+        : '';
+      limitMax.value = data && data.max_limit !== null && data.max_limit !== undefined
+        ? data.max_limit
+        : '';
+      settingsStatus.textContent = '';
+    }
+
+    function setProfilePanelOpen(open) {
+      profilePanelOpen = open;
+      profilePanel.classList.toggle('hidden', !open);
+      profileCube.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open) closeDefaultCityDropdown();
+    }
+
+    function setAuthState(data) {
+      const authenticated = !!(data && data.authenticated && data.user);
+      isAuthenticated = authenticated;
+      if (!authenticated) {
+        authGuest.classList.remove('hidden');
+        authUser.classList.add('hidden');
+        authUsername.textContent = '';
+        settingsStatus.textContent = '';
+        closeDefaultCityDropdown();
+        resetAvatar();
+        return;
+      }
+      authGuest.classList.add('hidden');
+      authUser.classList.remove('hidden');
+      const user = data.user;
+      authUsername.textContent = user.username
+        ? '@' + user.username
+        : (user.first_name || 'пользователь');
+      authStatus.textContent = '';
+      applyProfileSettings(data);
+      loadAvatar();
+    }
+
+    function stopAuthPolling() {
+      authPollToken = null;
+      clearTimeout(authPollTimer);
+      authPollTimer = null;
+    }
+
+    async function pollAuth(token) {
+      if (authPollToken !== token) return;
+      try {
+        const res = await fetch('/api/auth/status?token=' + encodeURIComponent(token));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (authPollToken !== token) return;
+        if (data.status === 'ok') {
+          stopAuthPolling();
+          authStatus.textContent = '';
+          setAuthState({
+            authenticated: true,
+            user: data.user,
+            default_city: data.default_city,
+            min_limit: data.min_limit,
+            max_limit: data.max_limit
+          });
+          if (data.default_city && activeSourceId === null) {
+            await chooseCity({ city: data.default_city });
+          }
+          return;
+        }
+        if (data.status === 'expired' || data.status === 'invalid') {
+          stopAuthPolling();
+          authStatus.textContent = 'Ссылка устарела. Попробуйте снова.';
+          return;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      if (authPollToken === token) {
+        authPollTimer = setTimeout(() => pollAuth(token), 1500);
+      }
+    }
+
+    async function startTelegramLogin() {
+      stopAuthPolling();
+      authStatus.textContent = 'Открываем Telegram…';
+      const popup = window.open('about:blank', '_blank');
+      try {
+        const res = await fetch('/api/auth/start', { method: 'POST' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (popup) {
+          popup.location.href = data.url;
+          authStatus.textContent = 'Подтвердите вход в Telegram…';
+        } else {
+          authStatus.textContent = 'Откройте Telegram: ';
+          const link = document.createElement('a');
+          link.href = data.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'ссылка для входа';
+          authStatus.appendChild(link);
+        }
+        authPollToken = data.token;
+        authPollTimer = setTimeout(() => pollAuth(data.token), 1500);
+      } catch (err) {
+        console.error(err);
+        if (popup) popup.close();
+        authStatus.textContent = 'Не удалось начать вход.';
+      }
+    }
+
+    async function loadAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) return;
+        const data = await res.json();
+        setAuthState(data);
+        if (data.authenticated && data.default_city) {
+          await chooseCity({ city: data.default_city });
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function resetDashboard() {
+      activeSourceId = null;
+      activeSourceName = '';
+      cityBusy = false;
+      cityInput.value = '';
+      cityInput.title = '';
+      closeDropdown();
+      chart.data.labels = [];
+      chart.data.datasets[0].data = [];
+      chart.update();
+      document.getElementById('stat-avg').textContent = '—';
+      document.getElementById('stat-min').textContent = '—';
+      document.getElementById('stat-max').textContent = '—';
+      setTrend(null);
+      document.getElementById('chart-head').classList.add('hidden');
+    }
+
+    async function logout() {
+      stopAuthPolling();
+      authStatus.textContent = '';
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch (err) {
+        console.error(err);
+      }
+      setAuthState({ authenticated: false });
+      resetDashboard();
+    }
+
+    async function loadData() {
+      if (activeSourceId === null) return;
+      const range = getRange(periodHours);
+      updateChartTitle(range);
+      try {
+        const params = new URLSearchParams();
+        params.set('source_id', activeSourceId);
+        params.set('date_from', range.from);
+        params.set('date_to', range.to);
+
+        const res = await fetch('/api/measurements?' + params.toString());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
 
@@ -153,8 +727,139 @@
       }
     }
 
-    loadData();
-    setInterval(loadData, 5000);
+    cityInput.addEventListener('focus', () => {
+      if (cityBusy) return;
+      cityInput.select();
+    });
+
+    cityInput.addEventListener('input', () => {
+      if (cityBusy) return;
+      const value = cityInput.value;
+      clearTimeout(searchTimer);
+      if (value.trim().length < 2) {
+        closeDropdown();
+        return;
+      }
+      searchTimer = setTimeout(() => searchCities(value), 300);
+    });
+
+    cityInput.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!cityOptions.length) return;
+        event.preventDefault();
+        const count = cityOptions.length;
+        let next = activeOptionIndex + (event.key === 'ArrowDown' ? 1 : -1);
+        if (next < 0) next = count - 1;
+        if (next >= count) next = 0;
+        setActiveOption(next);
+      } else if (event.key === 'Enter') {
+        if (activeOptionIndex >= 0 && cityOptions[activeOptionIndex]) {
+          event.preventDefault();
+          chooseCity(cityOptions[activeOptionIndex]);
+        }
+      } else if (event.key === 'Escape') {
+        closeDropdown();
+        cityInput.value = activeSourceName;
+      }
+    });
+
+    cityInput.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (cityBusy || cityDropdown.matches(':hover')) return;
+        closeDropdown();
+        cityInput.value = activeSourceName;
+      }, 120);
+    });
+
+    periodButtons.addEventListener('click', (event) => {
+      const btn = event.target.closest('.period-btn');
+      if (!btn) return;
+      periodHours = Number(btn.dataset.hours);
+      for (const el of periodButtons.querySelectorAll('.period-btn')) {
+        el.classList.toggle('active', el === btn);
+      }
+      loadData();
+    });
+
+    profileCube.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setProfilePanelOpen(!profilePanelOpen);
+    });
+
+    profilePanel.addEventListener('click', (event) => {
+      event.stopPropagation();
+    });
+
+    document.addEventListener('click', () => {
+      if (profilePanelOpen) setProfilePanelOpen(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && profilePanelOpen) setProfilePanelOpen(false);
+    });
+
+    loginLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      startTelegramLogin();
+    });
+
+    logoutBtn.addEventListener('click', logout);
+    limitsForm.addEventListener('submit', saveLimits);
+
+    defaultCityInput.addEventListener('focus', () => {
+      defaultCityInput.select();
+    });
+
+    defaultCityInput.addEventListener('input', () => {
+      const value = defaultCityInput.value;
+      clearTimeout(defaultCitySearchTimer);
+      if (value.trim().length < 2) {
+        closeDefaultCityDropdown();
+        return;
+      }
+      defaultCitySearchTimer = setTimeout(() => searchDefaultCities(value), 300);
+    });
+
+    defaultCityInput.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!defaultCityOptions.length) return;
+        event.preventDefault();
+        const count = defaultCityOptions.length;
+        let next = defaultCityActiveIndex + (event.key === 'ArrowDown' ? 1 : -1);
+        if (next < 0) next = count - 1;
+        if (next >= count) next = 0;
+        setDefaultCityActive(next);
+      } else if (event.key === 'Enter') {
+        if (defaultCityActiveIndex >= 0 && defaultCityOptions[defaultCityActiveIndex]) {
+          event.preventDefault();
+          selectDefaultCity(defaultCityOptions[defaultCityActiveIndex].city);
+        }
+      } else if (event.key === 'Escape') {
+        event.stopPropagation();
+        closeDefaultCityDropdown();
+        defaultCityInput.value = savedDefaultCity
+          ? (savedDefaultCity.label || savedDefaultCity.name || '')
+          : '';
+      }
+    });
+
+    defaultCityInput.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (defaultCityDropdown.matches(':hover')) return;
+        closeDefaultCityDropdown();
+        defaultCityInput.value = savedDefaultCity
+          ? (savedDefaultCity.label || savedDefaultCity.name || '')
+          : '';
+      }, 120);
+    });
+
+    function init() {
+      document.getElementById('chart-head').classList.add('hidden');
+      loadAuth();
+      setInterval(loadData, 5000);
+    }
+
+    init();
   </script>
 </body>
 </html>
