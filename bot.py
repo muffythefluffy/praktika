@@ -170,7 +170,7 @@ async def apply_weather_check(bot, user: dict, temp: float) -> None:
         try:
             await bot.send_message(
                 chat_id=user["chat_id"],
-                text=f"⚠️ {user.get('city') or 'Город'}: {temp:.1f}°C — {reason}",
+                text=f"⚠️ {user.get('city') or 'Город'}: {temp:.1f}°C ({reason})",
             )
         except Exception:
             logger.exception(

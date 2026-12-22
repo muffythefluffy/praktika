@@ -127,13 +127,102 @@ def get_bot_user_settings(telegram_id: int) -> dict:
 
 BACKFILL_DAYS = 365
 FORECAST_PAST_DAYS = 92  # максимум, который отдаёт forecast API Open-Meteo
+CURRENT_WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+CURRENT_WEATHER_TTL = 600  # 10 минут: Open-Meteo обновляет текущую погоду раз в 15 минут
+CURRENT_WEATHER_ERROR_TTL = 60
+
+WEATHER_CODE_LABELS = {
+    0: "солнечно",
+    1: "малооблачно",
+    2: "облачно",
+    3: "пасмурно",
+    45: "туман",
+    48: "туман",
+    51: "морось",
+    53: "морось",
+    55: "морось",
+    56: "ледяная морось",
+    57: "ледяная морось",
+    61: "дождь",
+    63: "дождь",
+    65: "дождь",
+    66: "ледяной дождь",
+    67: "ледяной дождь",
+    71: "снег",
+    73: "снег",
+    75: "снег",
+    77: "снежная крупа",
+    80: "ливень",
+    81: "ливень",
+    82: "ливень",
+    85: "снегопад",
+    86: "снегопад",
+    95: "гроза",
+    96: "гроза с градом",
+    99: "гроза с градом",
+}
+
+_current_weather_cache: dict[tuple[float, float, str], tuple[Optional[dict], float]] = {}
+
+
+def weather_condition_label(code) -> str:
+    if code is None:
+        return ""
+    try:
+        return WEATHER_CODE_LABELS.get(int(code), "неизвестно")
+    except (TypeError, ValueError):
+        return ""
+
+
+async def fetch_current_weather(
+    latitude: float, longitude: float, timezone_name: str
+) -> Optional[dict]:
+    timezone_name = timezone_name or "UTC"
+    key = (round(float(latitude), 3), round(float(longitude), 3), timezone_name)
+    cached = _current_weather_cache.get(key)
+    if cached is not None:
+        value, fetched_at = cached
+        ttl = CURRENT_WEATHER_TTL if value is not None else CURRENT_WEATHER_ERROR_TTL
+        if time.monotonic() - fetched_at < ttl:
+            return value
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                CURRENT_WEATHER_URL,
+                params={
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "current": "temperature_2m,weather_code",
+                    "timezone": timezone_name,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        current = data.get("current") or {}
+        temperature = current.get("temperature_2m")
+        code = current.get("weather_code")
+        result = {
+            "temperature": float(temperature) if temperature is not None else None,
+            "weather_code": int(code) if code is not None else None,
+            "condition": weather_condition_label(code),
+            "time": current.get("time"),
+        }
+        _current_weather_cache[key] = (result, time.monotonic())
+        return result
+    except Exception as e:
+        logging.error(
+            f"Не удалось загрузить текущую погоду ({latitude}, {longitude}): {e}"
+        )
+        fallback = cached[0] if cached else None
+        _current_weather_cache[key] = (fallback, time.monotonic())
+        return fallback
 
 
 def build_source_url(latitude: float, longitude: float, timezone: str) -> str:
     return (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={latitude}&longitude={longitude}"
-        f"&current=temperature_2m&timezone={quote(timezone)}"
+        f"&current=temperature_2m,weather_code&timezone={quote(timezone)}"
     )
 
 
@@ -523,7 +612,11 @@ async def serve_dashboard():
 
 @app.get("/style.css")
 async def serve_css():
-    return FileResponse(BASE_DIR / "style.css", media_type="text/css")
+    return FileResponse(
+        BASE_DIR / "style.css",
+        media_type="text/css",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.post("/api/auth/start")
@@ -1030,7 +1123,7 @@ def normalize_date(value: Optional[str], end_of_day: bool = False) -> Optional[s
 
 
 @app.get("/api/measurements")
-def get_measurements(
+async def get_measurements(
     source_id: Optional[int] = None,
     metric_id: Optional[int] = None,
     date_from: Optional[str] = None,
@@ -1076,6 +1169,12 @@ def get_measurements(
     """
 
     with get_db() as conn:
+        source_row = None
+        if source_id:
+            source_row = conn.execute(
+                "SELECT latitude, longitude, timezone FROM sources WHERE id = ?",
+                (source_id,),
+            ).fetchone()
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
         rows.reverse()
 
@@ -1109,12 +1208,30 @@ def get_measurements(
                 (threshold_metric_id,),
             ).fetchone()
 
+    current = None
+    if (
+        source_row
+        and source_row["latitude"] is not None
+        and source_row["longitude"] is not None
+    ):
+        current = await fetch_current_weather(
+            source_row["latitude"],
+            source_row["longitude"],
+            source_row["timezone"] or "UTC",
+        )
+
     last_update = get_last_update_utc()
     updated_at_utc = last_update.split(" ")[-1] if last_update else None
 
     return {
         "data": rows,
         "stats": stats,
+        "current": current or {
+            "temperature": None,
+            "weather_code": None,
+            "condition": "",
+            "time": None,
+        },
         "threshold": dict(threshold) if threshold else {},
         "updated_at_utc": updated_at_utc,
     }

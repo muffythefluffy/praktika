@@ -288,6 +288,10 @@ label {
   font-weight: 400;
   margin-left: .1rem;
 }
+.stat-condition {
+  display: block;
+}
+.stat-condition:empty { display: none; }
 .stat-value.trend-up { color: var(--green); }
 .stat-value.trend-down { color: var(--red); }
 .stat-value.trend-flat { color: var(--yellow); }
