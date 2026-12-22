@@ -21,7 +21,7 @@ trap cleanup EXIT INT TERM
 
 echo "Веб: http://${WEB_HOST}:${WEB_PORT} (PID ${WEB_PID})"
 echo "Бот: PID ${BOT_PID}"
-echo "Остановка — Ctrl+C"
+echo "Ctrl+C для выхода"
 
 wait -n
 STATUS=$?
