@@ -8,7 +8,7 @@ cp .env.example .env # и добавьте токен ТГ-бота
 docker compose up -d --build
 ```
 
-Запуск без докера (Linux/MacOS):
+Запуск без докера:
 ```bash
 git clone https://github.com/muffythefluffy/praktika
 cd praktika
@@ -19,5 +19,3 @@ cp .env.example .env  # и добавьте токен ТГ-бота
 chmod +x run.sh
 ./run.sh
 ```
-
-Запуск на Windows не тестировался и не поддерживается.
