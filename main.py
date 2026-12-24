@@ -218,14 +218,12 @@ def init_db():
                 telegram_id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '',
                 first_name TEXT NOT NULL DEFAULT '', created_at TEXT, last_login TEXT);
         """)
-        # Миграция: координаты и часовой пояс источника для загрузки по городам
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(sources)").fetchall()}
         for column, column_type in (("latitude", "REAL"), ("longitude", "REAL"),
                                     ("timezone", "TEXT"), ("admin1", "TEXT"), ("country", "TEXT")):
             if column not in columns:
                 conn.execute(f"ALTER TABLE sources ADD COLUMN {column} {column_type}")
         conn.execute("UPDATE sources SET name = 'Тюмень' WHERE name = 'Open-Meteo Tyumen'")
-        # Убеждаемся, что у существующих источников есть метрика и порог
         for source in conn.execute("SELECT id FROM sources").fetchall():
             source_id = source["id"]
             metric = conn.execute(
