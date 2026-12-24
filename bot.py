@@ -209,8 +209,6 @@ async def watch_users(app) -> None:
                 current_checked = user.get("last_checked")
                 state_marker = f"{user.get('updated_at')}|{current_checked}"
                 if user_id in last_seen_state and last_seen_state[user_id] != state_marker:
-                    # Настройки были изменены через веб (last_checked сброшен в NULL),
-                    # поэтому сбрасываем локальный таймер для немедленной проверки.
                     if not current_checked:
                         last_attempts.pop(user_id, None)
                 last_seen_state[user_id] = state_marker
