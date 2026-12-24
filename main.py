@@ -346,7 +346,7 @@ async def backfill_history(source_ids: Optional[list[int]] = None):
 
 async def collector_worker():
     while True:
-        await asyncio.sleep(3600)  # Обновление раз в час
+        await asyncio.sleep(3600)
         try:
             await backfill_history()
         except Exception as e:
@@ -676,7 +676,6 @@ async def search_cities(q: str = "", limit: int = 8):
                 })
         for result in results:
             name, admin1, country = result["name"], result["admin1"], result["country"]
-            # В Open-Meteo регион иногда совпадает с названием или отсутствует — уточняем.
             if needs_region_clarification(name, admin1, country, result["country_code"]):
                 region, geo_country = await fetch_region(client, result["latitude"], result["longitude"])
                 region = normalize_region(region)
@@ -787,7 +786,7 @@ def normalize_date(value: Optional[str], end_of_day: bool = False) -> Optional[s
     if not value:
         return None
     value = value.strip()
-    if len(value) == 10:  # формат YYYY-MM-DD из input[type=date]
+    if len(value) == 10:
         return value + (" 23:59:59" if end_of_day else " 00:00:00")
     return value
 
